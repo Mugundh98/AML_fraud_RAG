@@ -1,11 +1,10 @@
-"""Send one small read request to Qdrant Cloud and Neo4j AuraDB so their free tiers don't pause them.
+"""Check that Qdrant Cloud and Neo4j AuraDB are awake, with one small read request to each.
 
-Both suspend a free database after a few days without requests (Qdrant warns by email first). Any read
-resets the timer, so this reads one document passage and counts customers. Nothing is changed.
+Both suspend free databases that aren't used. This reads one document passage and counts customers; nothing is
+changed. A database that is already suspended has to be resumed in its console (see the README).
 
 Run from the project root:  python -m scripts.keep_alive
-Windows Task Scheduler runs it every 2 days (task "AML assistant keep-alive"; see the README). Each run
-appends a line to storage/keep_alive.log, and the exit code is 1 if either database didn't answer.
+Each run appends a line to storage/keep_alive.log, and the exit code is 1 if either database didn't answer.
 """
 
 import sys

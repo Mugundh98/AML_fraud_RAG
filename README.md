@@ -336,18 +336,20 @@ A perfect score mostly says v0 is too easy to tell versions apart: every questio
 
 Drop PDFs or markdown files into `data/docs/` (any subfolder) and re-index. `data/SOURCES.md` lists public regulatory documents worth adding. Re-indexing replaces a file's old chunks, so it's safe to run repeatedly.
 
-## Keeping the free databases awake
+## Waking the free databases
 
-Qdrant Cloud and Neo4j AuraDB suspend free databases after a few days without requests. `python -m scripts.keep_alive` reads one passage from Qdrant and counts customers in Neo4j (nothing is changed), and appends the result to `storage/keep_alive.log`.
+Qdrant Cloud and Neo4j AuraDB suspend free databases that aren't used, so check both the day before a demo:
 
-On Windows it's scheduled every 2 days at 10:00 as the task **AML assistant keep-alive** (Task Scheduler; it runs when the laptop next starts if it was off). To set it up on another machine, from the project root in PowerShell:
-
-```powershell
-$root = (Get-Location).Path
-Register-ScheduledTask -TaskName "AML assistant keep-alive" -Action (New-ScheduledTaskAction -Execute "$root\.venv\Scripts\pythonw.exe" -Argument "-m scripts.keep_alive" -WorkingDirectory $root) -Trigger (New-ScheduledTaskTrigger -Daily -DaysInterval 2 -At 10am) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable)
+```bash
+python -m scripts.keep_alive
 ```
 
-Remove it with `Unregister-ScheduledTask -TaskName "AML assistant keep-alive"`. If a database was already paused, resume it in its console (console.neo4j.io, cloud.qdrant.io): a request can't wake it.
+It reads one passage from Qdrant and counts customers in Neo4j (nothing is changed), and appends the result to `storage/keep_alive.log`. If one fails, a request can't wake it:
+
+1. Resume it in its console (console.neo4j.io, cloud.qdrant.io).
+2. If it was deleted, create a new free one, put its address and key in `.env`, and reload the same data: `python -m scripts.load_graph` for Neo4j (from `data/synthetic/`; run `python -m scripts.generate_data` first if that folder is missing), `python -m scripts.ingest_docs` for Qdrant.
+
+Nothing runs this on a schedule. We tried Windows Task Scheduler every 2 days in November and December 2026: Qdrant stayed up throughout, but Neo4j became unreachable within 4 days of being resumed, after one run was missed.
 
 ## Running in a container
 
